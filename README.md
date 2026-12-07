@@ -25,9 +25,17 @@ mvnw.cmd spring-boot:run
 src/main/java/cn/edu/ncwu/duanvibemusic
 ├── DuanVibeMusicApplication.java   # 启动类
 src/main/resources
-└── application.yml                 # 配置文件
+├── application.example.yml         # 配置模板（复制为 application.yml 后填写）
+└── mapper/                         # MyBatis XML
 ```
+
+## 当前进度
+
+- [x] 管理端
+  - [x] 管理员注册 / 登录 / 登出（JWT 鉴权）
+  - [x] 用户管理：分页查询、条件搜索、新增、编辑、启用/禁用、删除、批量删除
 
 ## 后续规划
 
-数据层与中间件依赖（MyBatis-Plus、MySQL、Redis、MinIO 等）暂未引入，待业务开发时按需添加。
+- 管理端：歌曲、歌手、歌单等模块
+- 用户端功能开发
