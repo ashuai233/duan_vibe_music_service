@@ -7,6 +7,9 @@ import cn.edu.ncwu.duanvibemusic.result.PageResult;
 import cn.edu.ncwu.duanvibemusic.result.Result;
 import cn.edu.ncwu.duanvibemusic.service.IAdminService;
 import cn.edu.ncwu.duanvibemusic.service.IArtistService;
+import cn.edu.ncwu.duanvibemusic.service.IBannerService;
+import cn.edu.ncwu.duanvibemusic.service.IFeedbackService;
+import cn.edu.ncwu.duanvibemusic.service.IPlaylistService;
 import cn.edu.ncwu.duanvibemusic.service.ISongService;
 import cn.edu.ncwu.duanvibemusic.service.IUserService;
 import cn.edu.ncwu.duanvibemusic.service.impl.AdminServiceImpl;
@@ -35,6 +38,15 @@ public class AdminController {
 
     @Autowired
     private ISongService songService;
+
+    @Autowired
+    private IPlaylistService playlistService;
+
+    @Autowired
+    private IBannerService bannerService;
+
+    @Autowired
+    private IFeedbackService feedbackService;
 
     /**
      * 注册管理员
@@ -270,6 +282,17 @@ public class AdminController {
     }
 
     /**
+     * 获取歌曲数量
+     *
+     * @param style 歌曲风格（可选，单个风格）
+     * @return 歌曲数量
+     */
+    @GetMapping("/getAllSongsCount")
+    public Result<Long> getAllSongsCount(@RequestParam(required = false) String style) {
+        return songService.getAllSongsCount(style);
+    }
+
+    /**
      * 获取歌手的所有歌曲
      *
      * @param songAndArtistDTO 歌曲搜索条件
@@ -363,6 +386,205 @@ public class AdminController {
     @DeleteMapping("/deleteSongs")
     public Result deleteSongs(@RequestBody List<Long> songIds) {
         return songService.deleteSongs(songIds);
+    }
+
+    /**********************************************************************************************/
+
+    /**
+     * 获取歌单数量
+     *
+     * @param style 歌单风格（可选）
+     * @return 歌单数量
+     */
+    @GetMapping("/getAllPlaylistsCount")
+    public Result<Long> getAllPlaylistsCount(@RequestParam(required = false) String style) {
+        return playlistService.getAllPlaylistsCount(style);
+    }
+
+    /**
+     * 获取所有歌单信息
+     *
+     * @param playlistQueryDTO 歌单搜索条件
+     * @return 结果
+     */
+    @PostMapping("/getAllPlaylists")
+    public Result<PageResult<PlaylistAdminVO>> getAllPlaylists(@RequestBody PlaylistQueryDTO playlistQueryDTO) {
+        return playlistService.getAllPlaylists(playlistQueryDTO);
+    }
+
+    /**
+     * 新增歌单
+     *
+     * @param playlistAddDTO 歌单信息
+     * @param bindingResult  绑定结果
+     * @return 结果
+     */
+    @PostMapping("/addPlaylist")
+    public Result addPlaylist(@RequestBody @Valid PlaylistAddDTO playlistAddDTO, BindingResult bindingResult) {
+        // 校验失败时，返回错误信息
+        String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);
+        if (errorMessage != null) {
+            return Result.error(errorMessage);
+        }
+
+        return playlistService.addPlaylist(playlistAddDTO);
+    }
+
+    /**
+     * 更新歌单信息
+     *
+     * @param playlistUpdateDTO 歌单信息
+     * @param bindingResult     绑定结果
+     * @return 结果
+     */
+    @PutMapping("/updatePlaylist")
+    public Result updatePlaylist(@RequestBody @Valid PlaylistUpdateDTO playlistUpdateDTO, BindingResult bindingResult) {
+        // 校验失败时，返回错误信息
+        String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);
+        if (errorMessage != null) {
+            return Result.error(errorMessage);
+        }
+
+        return playlistService.updatePlaylist(playlistUpdateDTO);
+    }
+
+    /**
+     * 更新歌单封面
+     *
+     * @param playlistId 歌单id
+     * @param cover      封面
+     * @return 结果
+     */
+    @PatchMapping("/updatePlaylistCover/{id}")
+    public Result updatePlaylistCover(@PathVariable("id") Long playlistId, @RequestParam("cover") MultipartFile cover) {
+        return playlistService.updatePlaylistCover(playlistId, cover);
+    }
+
+    /**
+     * 删除歌单
+     *
+     * @param playlistId 歌单id
+     * @return 结果
+     */
+    @DeleteMapping("/deletePlaylist/{id}")
+    public Result deletePlaylist(@PathVariable("id") Long playlistId) {
+        return playlistService.deletePlaylist(playlistId);
+    }
+
+    /**
+     * 批量删除歌单
+     *
+     * @param playlistIds 歌单id列表
+     * @return 结果
+     */
+    @DeleteMapping("/deletePlaylists")
+    public Result deletePlaylists(@RequestBody List<Long> playlistIds) {
+        return playlistService.deletePlaylists(playlistIds);
+    }
+
+    /**********************************************************************************************/
+
+    /**
+     * 获取所有轮播图信息
+     *
+     * @param bannerQueryDTO 轮播图搜索条件
+     * @return 结果
+     */
+    @PostMapping("/getAllBanners")
+    public Result<PageResult<BannerAdminVO>> getAllBanners(@RequestBody BannerQueryDTO bannerQueryDTO) {
+        return bannerService.getAllBanners(bannerQueryDTO);
+    }
+
+    /**
+     * 新增轮播图
+     *
+     * @param banner 轮播图文件
+     * @return 结果
+     */
+    @PostMapping("/addBanner")
+    public Result addBanner(@RequestParam("banner") MultipartFile banner) {
+        return bannerService.addBanner(banner);
+    }
+
+    /**
+     * 更新轮播图图片
+     *
+     * @param bannerId 轮播图id
+     * @param banner   新轮播图文件
+     * @return 结果
+     */
+    @PatchMapping("/updateBanner/{id}")
+    public Result updateBanner(@PathVariable("id") Long bannerId, @RequestParam("banner") MultipartFile banner) {
+        return bannerService.updateBanner(bannerId, banner);
+    }
+
+    /**
+     * 更新轮播图状态
+     *
+     * @param bannerId 轮播图id
+     * @param status   轮播图状态：0-启用，1-禁用
+     * @return 结果
+     */
+    @PatchMapping("/updateBannerStatus/{id}")
+    public Result updateBannerStatus(@PathVariable("id") Long bannerId, @RequestParam("status") Integer status) {
+        return bannerService.updateBannerStatus(bannerId, status);
+    }
+
+    /**
+     * 删除轮播图
+     *
+     * @param bannerId 轮播图id
+     * @return 结果
+     */
+    @DeleteMapping("/deleteBanner/{id}")
+    public Result deleteBanner(@PathVariable("id") Long bannerId) {
+        return bannerService.deleteBanner(bannerId);
+    }
+
+    /**
+     * 批量删除轮播图
+     *
+     * @param bannerIds 轮播图id列表
+     * @return 结果
+     */
+    @DeleteMapping("/deleteBanners")
+    public Result deleteBanners(@RequestBody List<Long> bannerIds) {
+        return bannerService.deleteBanners(bannerIds);
+    }
+
+    /**********************************************************************************************/
+
+    /**
+     * 获取所有反馈信息
+     *
+     * @param feedbackQueryDTO 反馈搜索条件
+     * @return 结果
+     */
+    @PostMapping("/getAllFeedbacks")
+    public Result<PageResult<FeedbackAdminVO>> getAllFeedbacks(@RequestBody FeedbackQueryDTO feedbackQueryDTO) {
+        return feedbackService.getAllFeedbacks(feedbackQueryDTO);
+    }
+
+    /**
+     * 删除反馈
+     *
+     * @param feedbackId 反馈id
+     * @return 结果
+     */
+    @DeleteMapping("/deleteFeedback/{id}")
+    public Result deleteFeedback(@PathVariable("id") Long feedbackId) {
+        return feedbackService.deleteFeedback(feedbackId);
+    }
+
+    /**
+     * 批量删除反馈
+     *
+     * @param feedbackIds 反馈id列表
+     * @return 结果
+     */
+    @DeleteMapping("/deleteFeedbacks")
+    public Result deleteFeedbacks(@RequestBody List<Long> feedbackIds) {
+        return feedbackService.deleteFeedbacks(feedbackIds);
     }
 
 }

@@ -11,7 +11,9 @@ import cn.edu.ncwu.duanvibemusic.result.PageResult;
 import cn.edu.ncwu.duanvibemusic.result.Result;
 import cn.edu.ncwu.duanvibemusic.service.ISongService;
 import cn.edu.ncwu.duanvibemusic.service.MinioService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +36,22 @@ public class SongServiceImpl extends ServiceImpl<SongMapper, Song> implements IS
 
     @Autowired
     private MinioService minioService;
+
+    /**
+     * 获取歌曲数量
+     *
+     * @param style 歌曲风格（可选，单个风格）
+     * @return 歌曲数量
+     */
+    @Override
+    @Cacheable(cacheNames = "songCache", key = "'count-' + (#style ?: 'all')")
+    public Result<Long> getAllSongsCount(String style) {
+        // 歌曲风格以逗号分隔存储，按单个风格 token 精确匹配，避免子串误匹配
+        LambdaQueryWrapper<Song> queryWrapper = Wrappers.<Song>lambdaQuery()
+                .apply(StringUtils.hasText(style), "FIND_IN_SET({0}, style) > 0", style);
+
+        return Result.success(songMapper.selectCount(queryWrapper));
+    }
 
     /**
      * 分页查询歌曲信息

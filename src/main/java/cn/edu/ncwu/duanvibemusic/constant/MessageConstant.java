@@ -23,6 +23,8 @@ public class MessageConstant {
     public static final String ARTIST = "歌手";
     public static final String SONG = "歌曲";
     public static final String PLAYLIST = "歌单";
+    public static final String BANNER = "轮播图";
+    public static final String FEEDBACK = "反馈";
 
     public static final String SUCCESS = "成功";
     public static final String FAILED = "失败";

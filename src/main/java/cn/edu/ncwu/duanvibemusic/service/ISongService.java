@@ -15,6 +15,14 @@ import java.util.List;
 public interface ISongService extends IService<Song> {
 
     /**
+     * 获取歌曲数量
+     *
+     * @param style 歌曲风格（可选，单个风格）
+     * @return 歌曲数量
+     */
+    Result<Long> getAllSongsCount(String style);
+
+    /**
      * 分页查询歌曲信息
      *
      * @param songAndArtistDTO 歌曲查询条件
