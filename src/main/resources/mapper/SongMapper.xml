@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.ncwu.duanvibemusic.mapper.SongMapper">
+
+    <!-- 分页查询歌曲及其歌手名称 -->
+    <select id="getSongsWithArtistName" resultType="cn.edu.ncwu.duanvibemusic.model.dto.SongAdminVO">
+        SELECT
+            s.id AS songId,
+            s.name AS songName,
+            s.album,
+            s.lyric,
+            s.duration,
+            s.style,
+            s.cover_url AS coverUrl,
+            s.audio_url AS audioUrl,
+            s.release_time AS releaseTime,
+            a.name AS artistName
+        FROM tb_song s
+        LEFT JOIN tb_artist a ON s.artist_id = a.id
+        <where>
+            <if test="artistId != null">
+                AND s.artist_id = #{artistId}
+            </if>
+            <if test="songName != null and songName != ''">
+                AND s.name LIKE CONCAT('%', #{songName}, '%')
+            </if>
+            <if test="album != null and album != ''">
+                AND s.album LIKE CONCAT('%', #{album}, '%')
+            </if>
+        </where>
+        ORDER BY s.release_time DESC
+    </select>
+
+</mapper>

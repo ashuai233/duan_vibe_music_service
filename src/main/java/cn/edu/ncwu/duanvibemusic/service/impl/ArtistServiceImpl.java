@@ -2,10 +2,13 @@ package cn.edu.ncwu.duanvibemusic.service.impl;
 
 import cn.edu.ncwu.duanvibemusic.constant.MessageConstant;
 import cn.edu.ncwu.duanvibemusic.mapper.ArtistMapper;
+import cn.edu.ncwu.duanvibemusic.mapper.SongMapper;
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistAddDTO;
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistDTO;
+import cn.edu.ncwu.duanvibemusic.model.dto.ArtistNameVO;
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistUpdateDTO;
 import cn.edu.ncwu.duanvibemusic.model.entity.Artist;
+import cn.edu.ncwu.duanvibemusic.model.entity.Song;
 import cn.edu.ncwu.duanvibemusic.result.PageResult;
 import cn.edu.ncwu.duanvibemusic.result.Result;
 import cn.edu.ncwu.duanvibemusic.service.IArtistService;
@@ -25,6 +28,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -32,6 +36,9 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
 
     @Autowired
     private ArtistMapper artistMapper;
+
+    @Autowired
+    private SongMapper songMapper;
 
     @Autowired
     private MinioService minioService;
@@ -77,6 +84,29 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
     }
 
     /**
+     * 获取所有歌手 id 和姓名
+     *
+     * @return 歌手名称列表
+     */
+    @Override
+    @Cacheable(cacheNames = "artistCache", key = "'allArtistNames'")
+    public Result<List<ArtistNameVO>> getAllArtistNames() {
+        List<Artist> artists = artistMapper.selectList(Wrappers.<Artist>lambdaQuery()
+                .select(Artist::getArtistId, Artist::getArtistName)
+                .orderByDesc(Artist::getArtistId));
+
+        List<ArtistNameVO> artistNameVOList = artists.stream()
+                .map(artist -> {
+                    ArtistNameVO artistNameVO = new ArtistNameVO();
+                    BeanUtils.copyProperties(artist, artistNameVO);
+                    return artistNameVO;
+                })
+                .collect(Collectors.toList());
+
+        return Result.success(artistNameVOList);
+    }
+
+    /**
      * 新增歌手
      *
      * @param artistAddDTO 歌手信息
@@ -101,7 +131,7 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
      * @return 结果
      */
     @Override
-    @CacheEvict(cacheNames = "artistCache", allEntries = true)
+    @CacheEvict(cacheNames = {"artistCache", "songCache"}, allEntries = true)
     public Result updateArtist(ArtistUpdateDTO artistUpdateDTO) {
         Artist artist = new Artist();
         BeanUtils.copyProperties(artistUpdateDTO, artist);
@@ -128,7 +158,7 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
         }
 
         // 1. 先删除旧头像文件
-        deleteAvatarQuietly(artist.getAvatar());
+        deleteFileQuietly(artist.getAvatar());
 
         // 2. 再上传新头像
         String avatarUrl;
@@ -141,7 +171,7 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
 
         // 3. 更新数据库；失败则清理刚上传的新文件，避免留下孤儿文件
         if (artistMapper.updateById(new Artist().setArtistId(artistId).setAvatar(avatarUrl)) == 0) {
-            deleteAvatarQuietly(avatarUrl);
+            deleteFileQuietly(avatarUrl);
             return Result.error(MessageConstant.UPDATE + MessageConstant.FAILED);
         }
         return Result.success(MessageConstant.UPDATE + MessageConstant.SUCCESS);
@@ -154,19 +184,23 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
      * @return 结果
      */
     @Override
-    @CacheEvict(cacheNames = "artistCache", allEntries = true)
+    @CacheEvict(cacheNames = {"artistCache", "songCache"}, allEntries = true)
     public Result deleteArtist(Long artistId) {
-        // 先查出头像地址，删除数据库记录后同步删除 MinIO 中的文件
+        // 先查出头像以及该歌手歌曲的封面/音频地址
         Artist artist = artistMapper.selectById(artistId);
         if (artist == null) {
             return Result.error(MessageConstant.ARTIST + MessageConstant.NOT_EXIST);
         }
+        List<Song> songs = songMapper.selectList(Wrappers.<Song>lambdaQuery()
+                .eq(Song::getArtistId, artistId));
 
+        // 外键会级联删除歌曲记录，删除歌手后同步清理 MinIO 文件
         if (artistMapper.deleteById(artistId) == 0) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }
 
-        deleteAvatarQuietly(artist.getAvatar());
+        deleteFileQuietly(artist.getAvatar());
+        deleteSongFilesQuietly(songs);
         return Result.success(MessageConstant.DELETE + MessageConstant.SUCCESS);
     }
 
@@ -177,14 +211,18 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
      * @return 结果
      */
     @Override
-    @CacheEvict(cacheNames = "artistCache", allEntries = true)
+    @CacheEvict(cacheNames = {"artistCache", "songCache"}, allEntries = true)
     public Result deleteArtists(List<Long> artistIds) {
         if (artistIds == null || artistIds.isEmpty()) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }
 
-        // 先查出所有头像地址，删除数据库记录后同步删除 MinIO 中的文件
+        // 先查出所有头像以及这些歌手歌曲的封面/音频地址
         List<Artist> artists = artistMapper.selectByIds(artistIds);
+        List<Song> songs = songMapper.selectList(Wrappers.<Song>lambdaQuery()
+                .in(Song::getArtistId, artistIds));
+
+        // 外键会级联删除歌曲记录，删除歌手后同步清理 MinIO 文件
         if (artistMapper.deleteByIds(artistIds) == 0) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }
@@ -192,24 +230,36 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
         artists.stream()
                 .map(Artist::getAvatar)
                 .filter(StringUtils::hasText)
-                .forEach(this::deleteAvatarQuietly);
+                .forEach(this::deleteFileQuietly);
+        deleteSongFilesQuietly(songs);
         return Result.success(MessageConstant.DELETE + MessageConstant.SUCCESS);
     }
 
     /**
-     * 删除歌手头像文件。
-     * 数据库记录已删除，文件删除失败只记录日志，不影响接口返回。
+     * 删除歌手被级联删除的歌曲文件（封面、音频）。
      *
-     * @param avatarUrl 头像地址
+     * @param songs 歌曲列表
      */
-    private void deleteAvatarQuietly(String avatarUrl) {
-        if (!StringUtils.hasText(avatarUrl)) {
+    private void deleteSongFilesQuietly(List<Song> songs) {
+        for (Song song : songs) {
+            deleteFileQuietly(song.getCoverUrl());
+            deleteFileQuietly(song.getAudioUrl());
+        }
+    }
+
+    /**
+     * 删除 MinIO 文件，失败只记录日志，不影响接口返回
+     *
+     * @param fileUrl 文件地址
+     */
+    private void deleteFileQuietly(String fileUrl) {
+        if (!StringUtils.hasText(fileUrl)) {
             return;
         }
         try {
-            minioService.deleteFile(avatarUrl);
+            minioService.deleteFile(fileUrl);
         } catch (Exception e) {
-            log.warn("删除歌手头像失败，avatar={}", avatarUrl, e);
+            log.warn("删除文件失败，file={}", fileUrl, e);
         }
     }
 

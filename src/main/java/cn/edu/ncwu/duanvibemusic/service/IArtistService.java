@@ -2,6 +2,7 @@ package cn.edu.ncwu.duanvibemusic.service;
 
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistAddDTO;
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistDTO;
+import cn.edu.ncwu.duanvibemusic.model.dto.ArtistNameVO;
 import cn.edu.ncwu.duanvibemusic.model.dto.ArtistUpdateDTO;
 import cn.edu.ncwu.duanvibemusic.model.entity.Artist;
 import cn.edu.ncwu.duanvibemusic.result.PageResult;
@@ -29,6 +30,13 @@ public interface IArtistService extends IService<Artist> {
      * @return 歌手分页信息
      */
     Result<PageResult<Artist>> getAllArtistsAndDetail(ArtistDTO artistDTO);
+
+    /**
+     * 获取所有歌手 id 和姓名
+     *
+     * @return 歌手名称列表
+     */
+    Result<List<ArtistNameVO>> getAllArtistNames();
 
     /**
      * 新增歌手

@@ -7,6 +7,7 @@ import cn.edu.ncwu.duanvibemusic.result.PageResult;
 import cn.edu.ncwu.duanvibemusic.result.Result;
 import cn.edu.ncwu.duanvibemusic.service.IAdminService;
 import cn.edu.ncwu.duanvibemusic.service.IArtistService;
+import cn.edu.ncwu.duanvibemusic.service.ISongService;
 import cn.edu.ncwu.duanvibemusic.service.IUserService;
 import cn.edu.ncwu.duanvibemusic.service.impl.AdminServiceImpl;
 import cn.edu.ncwu.duanvibemusic.util.BindingResultUtil;
@@ -31,6 +32,9 @@ public class AdminController {
 
     @Autowired
     private IArtistService artistService;
+
+    @Autowired
+    private ISongService songService;
 
     /**
      * 注册管理员
@@ -251,6 +255,114 @@ public class AdminController {
     @DeleteMapping("/deleteArtists")
     public Result deleteArtists(@RequestBody List<Long> artistIds) {
         return artistService.deleteArtists(artistIds);
+    }
+
+    /**********************************************************************************************/
+
+    /**
+     * 获取所有歌手id和名称
+     *
+     * @return 歌手名称列表
+     */
+    @GetMapping("/getAllArtistNames")
+    public Result<List<ArtistNameVO>> getAllArtistNames() {
+        return artistService.getAllArtistNames();
+    }
+
+    /**
+     * 获取歌手的所有歌曲
+     *
+     * @param songAndArtistDTO 歌曲搜索条件
+     * @return 歌曲分页信息
+     */
+    @PostMapping("/getAllSongsByArtist")
+    public Result<PageResult<SongAdminVO>> getAllSongsByArtist(@RequestBody SongAndArtistDTO songAndArtistDTO) {
+        return songService.getAllSongsByArtist(songAndArtistDTO);
+    }
+
+    /**
+     * 新增歌曲
+     *
+     * @param songAddDTO    歌曲信息
+     * @param bindingResult 绑定结果
+     * @return 结果
+     */
+    @PostMapping("/addSong")
+    public Result addSong(@RequestBody @Valid SongAddDTO songAddDTO, BindingResult bindingResult) {
+        // 校验失败时，返回错误信息
+        String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);
+        if (errorMessage != null) {
+            return Result.error(errorMessage);
+        }
+
+        return songService.addSong(songAddDTO);
+    }
+
+    /**
+     * 更新歌曲信息
+     *
+     * @param songUpdateDTO 歌曲信息
+     * @param bindingResult 绑定结果
+     * @return 结果
+     */
+    @PutMapping("/updateSong")
+    public Result updateSong(@RequestBody @Valid SongUpdateDTO songUpdateDTO, BindingResult bindingResult) {
+        // 校验失败时，返回错误信息
+        String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);
+        if (errorMessage != null) {
+            return Result.error(errorMessage);
+        }
+
+        return songService.updateSong(songUpdateDTO);
+    }
+
+    /**
+     * 更新歌曲封面
+     *
+     * @param songId 歌曲id
+     * @param cover  封面
+     * @return 结果
+     */
+    @PatchMapping("/updateSongCover/{id}")
+    public Result updateSongCover(@PathVariable("id") Long songId, @RequestParam("cover") MultipartFile cover) {
+        return songService.updateSongCover(songId, cover);
+    }
+
+    /**
+     * 更新歌曲音频
+     *
+     * @param songId   歌曲id
+     * @param audio    音频
+     * @param duration 音频时长
+     * @return 结果
+     */
+    @PatchMapping("/updateSongAudio/{id}")
+    public Result updateSongAudio(@PathVariable("id") Long songId,
+                                  @RequestParam("audio") MultipartFile audio,
+                                  @RequestParam("duration") String duration) {
+        return songService.updateSongAudio(songId, audio, duration);
+    }
+
+    /**
+     * 删除歌曲
+     *
+     * @param songId 歌曲id
+     * @return 结果
+     */
+    @DeleteMapping("/deleteSong/{id}")
+    public Result deleteSong(@PathVariable("id") Long songId) {
+        return songService.deleteSong(songId);
+    }
+
+    /**
+     * 批量删除歌曲
+     *
+     * @param songIds 歌曲id列表
+     * @return 结果
+     */
+    @DeleteMapping("/deleteSongs")
+    public Result deleteSongs(@RequestBody List<Long> songIds) {
+        return songService.deleteSongs(songIds);
     }
 
 }
