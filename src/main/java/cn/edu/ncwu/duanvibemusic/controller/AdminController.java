@@ -2,25 +2,19 @@ package cn.edu.ncwu.duanvibemusic.controller;
 
 
 import cn.edu.ncwu.duanvibemusic.model.dto.*;
+import cn.edu.ncwu.duanvibemusic.model.entity.Artist;
 import cn.edu.ncwu.duanvibemusic.result.PageResult;
 import cn.edu.ncwu.duanvibemusic.result.Result;
 import cn.edu.ncwu.duanvibemusic.service.IAdminService;
+import cn.edu.ncwu.duanvibemusic.service.IArtistService;
 import cn.edu.ncwu.duanvibemusic.service.IUserService;
 import cn.edu.ncwu.duanvibemusic.service.impl.AdminServiceImpl;
 import cn.edu.ncwu.duanvibemusic.util.BindingResultUtil;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -34,6 +28,9 @@ public class AdminController {
 
     @Autowired
     private IUserService userService;
+
+    @Autowired
+    private IArtistService artistService;
 
     /**
      * 注册管理员
@@ -175,4 +172,85 @@ public class AdminController {
     }
 
     /**********************************************************************************************/
+
+
+    /**
+     * 获取所有歌手数量
+     *
+     * @param gender 性别
+     * @param area   地区
+     * @return 歌手数量
+     */
+    @GetMapping("/getAllArtistsCount")
+    public Result<Long> getAllArtistsCount(@RequestParam(required = false) Integer gender, @RequestParam(required = false) String area) {
+        return artistService.getAllArtistsCount(gender, area);
+    }
+
+    /**
+     * 获取所有歌手信息
+     *
+     * @param artistDTO 歌手搜索条件
+     * @return 结果
+     */
+    @PostMapping("/getAllArtists")
+    public Result<PageResult<Artist>> getAllArtists(@RequestBody ArtistDTO artistDTO) {
+        return artistService.getAllArtistsAndDetail(artistDTO);
+    }
+
+    /**
+     * 新增歌手
+     *
+     * @param artistAddDTO 歌手信息
+     * @return 结果
+     */
+    @PostMapping("/addArtist")
+    public Result addArtist(@RequestBody ArtistAddDTO artistAddDTO) {
+        return artistService.addArtist(artistAddDTO);
+    }
+
+    /**
+     * 更新歌手信息
+     *
+     * @param artistUpdateDTO 歌手信息
+     * @return 结果
+     */
+    @PutMapping("/updateArtist")
+    public Result updateArtist(@RequestBody ArtistUpdateDTO artistUpdateDTO) {
+        return artistService.updateArtist(artistUpdateDTO);
+    }
+
+    /**
+     * 更新歌手头像
+     *
+     * @param artistId 歌手id
+     * @param avatar   头像
+     * @return 结果
+     */
+    @PatchMapping("/updateArtistAvatar/{id}")
+    public Result updateArtistAvatar(@PathVariable("id") Long artistId, @RequestParam("avatar") MultipartFile avatar) {
+        return artistService.updateArtistAvatar(artistId, avatar);
+    }
+
+    /**
+     * 删除歌手
+     *
+     * @param artistId 歌手id
+     * @return 结果
+     */
+    @DeleteMapping("/deleteArtist/{id}")
+    public Result deleteArtist(@PathVariable("id") Long artistId) {
+        return artistService.deleteArtist(artistId);
+    }
+
+    /**
+     * 批量删除歌手
+     *
+     * @param artistIds 歌手id列表
+     * @return 结果
+     */
+    @DeleteMapping("/deleteArtists")
+    public Result deleteArtists(@RequestBody List<Long> artistIds) {
+        return artistService.deleteArtists(artistIds);
+    }
+
 }
